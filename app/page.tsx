@@ -218,41 +218,55 @@ export default async function Home({ searchParams }: Props) {
             Halaman {page} dari {totalPages} — {nf(filteredTotal)} lowongan cocok, 10 per halaman.
           </p>
           {totalPages > 1 && (
-            <nav className="flex items-center gap-1" aria-label="Paginasi">
-              {page > 1 && (
-                <a
-                  href={pageHref(page - 1)}
-                  className="h-7 rounded-md border border-line px-2.5 text-xs text-muted hover:border-line-strong hover:text-fg"
-                >
-                  ← Sebelumnya
-                </a>
-              )}
-              {Array.from({ length: totalPages }, (_, i) => i + 1)
-                .filter((p) => p === 1 || p === totalPages || Math.abs(p - page) <= 1)
-                .map((p, i, arr) => (
-                  <span key={p} className="flex items-center gap-1">
-                    {i > 0 && arr[i - 1] !== p - 1 && <span className="px-1 text-faint">…</span>}
-                    <a
-                      href={pageHref(p)}
-                      aria-current={p === page ? "page" : undefined}
-                      className={
-                        p === page
-                          ? "h-7 rounded-md bg-fg px-2.5 text-xs font-medium text-bg"
-                          : "h-7 rounded-md border border-line px-2.5 text-xs text-muted hover:border-line-strong hover:text-fg"
-                      }
-                    >
-                      {p}
-                    </a>
-                  </span>
-                ))}
-              {page < totalPages && (
-                <a
-                  href={pageHref(page + 1)}
-                  className="h-7 rounded-md border border-line px-2.5 text-xs text-muted hover:border-line-strong hover:text-fg"
-                >
-                  Berikutnya →
-                </a>
-              )}
+            // Grid 3 kolom: slot kiri dan kanan selalu ada biar cluster
+            // angka tetap di tengah - bahkan kalau "Sebelumnya" tidak ada
+            // (halaman 1) atau "Berikutnya" tidak ada (halaman terakhir).
+            <nav
+              className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-1"
+              aria-label="Paginasi"
+            >
+              <div className="flex justify-start">
+                {page > 1 && (
+                  <a
+                    href={pageHref(page - 1)}
+                    className="h-7 rounded-md border border-line px-2.5 text-xs text-muted hover:border-line-strong hover:text-fg"
+                  >
+                    ← Sebelumnya
+                  </a>
+                )}
+              </div>
+
+              <div className="flex items-center justify-center gap-1">
+                {Array.from({ length: totalPages }, (_, i) => i + 1)
+                  .filter((p) => p === 1 || p === totalPages || Math.abs(p - page) <= 1)
+                  .map((p, i, arr) => (
+                    <span key={p} className="flex items-center gap-1">
+                      {i > 0 && arr[i - 1] !== p - 1 && <span className="px-1 text-faint">…</span>}
+                      <a
+                        href={pageHref(p)}
+                        aria-current={p === page ? "page" : undefined}
+                        className={
+                          p === page
+                            ? "h-7 rounded-md bg-fg px-2.5 text-xs font-medium text-bg"
+                            : "h-7 rounded-md border border-line px-2.5 text-xs text-muted hover:border-line-strong hover:text-fg"
+                        }
+                      >
+                        {p}
+                      </a>
+                    </span>
+                  ))}
+              </div>
+
+              <div className="flex justify-end">
+                {page < totalPages && (
+                  <a
+                    href={pageHref(page + 1)}
+                    className="h-7 rounded-md border border-line px-2.5 text-xs text-muted hover:border-line-strong hover:text-fg"
+                  >
+                    Berikutnya →
+                  </a>
+                )}
+              </div>
             </nav>
           )}
         </div>

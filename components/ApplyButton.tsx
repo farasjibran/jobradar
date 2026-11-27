@@ -37,7 +37,9 @@ export function ApplyButton({ id, initialApplied }: Props) {
   };
 
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-2">
+    // Wrapper ini ikut flex row induknya — jangan tambah margin sendiri,
+    // nanti tombolnya turun 8px dan tidak sejajar dengan "Buka lowongan asli".
+    <div className="flex flex-wrap items-center gap-2">
       <button
         type="button"
         onClick={toggle}

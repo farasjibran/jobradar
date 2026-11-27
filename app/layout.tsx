@@ -42,7 +42,16 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="id" data-theme="dark" className={`${geist.variable} ${geistMono.variable}`}>
+    // `suppressHydrationWarning` wajib: script inline di <head> mengubah
+    // data-theme sebelum React hydrate, jadi atribut DOM pasti beda dari
+    // yang server render. React harus menerima DOM yang ada, bukan payload.
+    // Lihat: docs/app/guides/preventing-flash-before-hydration
+    <html
+      lang="id"
+      data-theme="dark"
+      suppressHydrationWarning
+      className={`${geist.variable} ${geistMono.variable}`}
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
