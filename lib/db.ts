@@ -373,10 +373,14 @@ export interface Stats {
   byFamily: { family: string; label: string; count: number; avg: number }[];
   byVerdict: { verdict: string; count: number }[];
   lastRun: CrawlRunRecord | null;
-  scoreBuckets: { range: string; count: number }[];
+  scoreBuckets: { range: string; lo: number; count: number }[];
 }
 
-export function getStats(): Stats {
+/**
+ * Ambang skor untuk membagi histogram.
+ * Band pertama (>= ambang) adalah lowongan yang lolos; sisanya di bawahnya.
+ */
+export function getStats(threshold = 70): Stats {
   const d = getDb();
   const total = (d.prepare("SELECT COUNT(*) AS n FROM jobs").get() as { n: number }).n;
   const passed = (d.prepare("SELECT COUNT(*) AS n FROM jobs WHERE passed = 1").get() as { n: number }).n;
@@ -405,15 +409,20 @@ export function getStats(): Stats {
     .prepare("SELECT COALESCE(verdict,'weak') AS verdict, COUNT(*) AS count FROM jobs GROUP BY verdict")
     .all() as unknown as { verdict: string; count: number }[];
 
-  const buckets = [
-    { range: "90-100", lo: 90, hi: 100.1 },
-    { range: "80-89", lo: 80, hi: 90 },
-    { range: "70-79", lo: 70, hi: 80 },
-    { range: "60-69", lo: 60, hi: 70 },
-    { range: "0-59", lo: 0, hi: 60 },
-  ];
+  // Band dibagi tepat di ambang profil, jadi highlight hijau selalu berarti
+  // "lolos" — bukan angka bulat yang tidak nyambung dengan ambang asli.
+  const bounds = [threshold, threshold - 10, threshold - 20, threshold - 30, 0];
+  const buckets = bounds.map((lo, i) => {
+    const hi = i === 0 ? 100.1 : bounds[i - 1];
+    return {
+      range: i === 0 ? `${lo}+` : `${lo}-${hi - 1}`,
+      lo,
+      hi,
+    };
+  });
   const scoreBuckets = buckets.map((b) => ({
     range: b.range,
+    lo: b.lo,
     count: (
       d
         .prepare("SELECT COUNT(*) AS n FROM jobs WHERE total_score >= ? AND total_score < ?")

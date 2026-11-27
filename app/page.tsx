@@ -2,9 +2,10 @@ import { Suspense } from "react";
 import { CrawlButton } from "@/components/CrawlButton";
 import { FilterBar } from "@/components/FilterBar";
 import { JobCard } from "@/components/JobCard";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { getStats, listJobs, countJobs, type ListFilters } from "@/lib/db";
 import { loadProfile } from "@/lib/profile";
-import { timeAgo } from "@/lib/ui";
+import { nf, timeAgo } from "@/lib/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -54,7 +55,7 @@ export default async function Home({ searchParams }: Props) {
   try {
     jobs = listJobs(filters);
     filteredTotal = countJobs(filters);
-    stats = getStats();
+    stats = getStats(threshold);
   } catch (e) {
     dbError = e instanceof Error ? e.message : "Gagal membaca database";
   }
@@ -77,11 +78,25 @@ export default async function Home({ searchParams }: Props) {
   const passed = stats?.passed ?? 0;
   const applied = stats?.applied ?? 0;
 
+  const avgScore =
+    stats && stats.bySource.length
+      ? stats.bySource.reduce((s, x) => s + x.avg * x.count, 0) /
+        Math.max(1, stats.bySource.reduce((s, x) => s + x.count, 0))
+      : null;
+
   // Opsi filter dibangun dari data yang ada, bukan hardcode.
   const sourceOptions = (stats?.bySource ?? []).map((s) => ({
     value: s.source,
     label:
-      s.source === "linkedin" ? "LinkedIn" : s.source === "jobstreet" ? "JobStreet" : s.source === "kitalulus" ? "KitaLulus" : s.source === "glints" ? "Glints" : s.source,
+      s.source === "linkedin"
+        ? "LinkedIn"
+        : s.source === "jobstreet"
+          ? "JobStreet"
+          : s.source === "kitalulus"
+            ? "KitaLulus"
+            : s.source === "glints"
+              ? "Glints"
+              : s.source,
     count: s.count,
   }));
   const familyOptions = (stats?.byFamily ?? [])
@@ -89,92 +104,89 @@ export default async function Home({ searchParams }: Props) {
     .map((f) => ({ value: f.family, label: f.label, count: f.count }));
 
   return (
-    <div className="mx-auto max-w-5xl px-4 pb-20">
-      {/* ---------------- Header ---------------- */}
-      <header className="pt-8 pb-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-zinc-100">
-              <span className="grid h-7 w-7 place-items-center rounded-lg bg-gradient-to-br from-violet-500 to-fuchsia-600 text-[13px] font-bold text-white">
-                J
-              </span>
-              JobRadar
-            </h1>
-            <p className="mt-1.5 text-xs text-zinc-500">
-              Lowongan dari LinkedIn & JobStreet, dinilai 0–100.{" "}
-              <span className="font-medium text-zinc-300">
-                Lolos ambang ≥ {threshold}: {passed}
-              </span>
-            </p>
-          </div>
+    <div className="mx-auto max-w-5xl px-4 pb-24">
+      {/* ---------------- Masthead ---------------- */}
+      <header className="flex flex-wrap items-start justify-between gap-4 pt-8 pb-6">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight text-fg">JobRadar</h1>
+          <p className="mt-1 text-xs text-muted">
+            Lowongan dari LinkedIn &amp; JobStreet, dinilai 0–100.{" "}
+            <span className="text-fg">
+              Lolos ambang ≥ {threshold}: {passed}
+            </span>
+          </p>
+        </div>
 
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
           <CrawlButton sources={profile.crawl.sources} />
         </div>
+      </header>
 
-        {/* Ringkasan angka */}
-        <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-5">
-          <Stat label="Total terkumpul" value={total} />
-          <Stat label={`Lolos ≥ ${threshold}`} value={passed} accent="text-emerald-300" />
-          <Stat label="Sudah dilamar" value={applied} accent="text-violet-300" />
-          <Stat
-            label="Rata-rata skor"
-            value={
-              stats && stats.bySource.length
-                ? (
-                    stats.bySource.reduce((s, x) => s + x.avg * x.count, 0) /
-                    Math.max(1, stats.bySource.reduce((s, x) => s + x.count, 0))
-                  ).toFixed(1)
-                : "—"
-            }
-          />
-          <Stat
-            label="Crawl terakhir"
-            value={stats?.lastRun ? timeAgo(stats.lastRun.startedAt) : "belum pernah"}
-            small
-          />
-        </div>
+      {/* ---------------- Ringkasan angka ---------------- */}
+      <section className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-4">
+        <Stat label="Terkumpul" value={nf(total)} />
+        <Stat label={`Lolos ≥ ${threshold}`} value={nf(passed)} accent />
+        <Stat label="Sudah dilamar" value={nf(applied)} />
+        <Stat
+          label="Rata-rata skor"
+          value={avgScore != null ? avgScore.toFixed(1) : "—"}
+          note={stats?.lastRun ? `crawl ${timeAgo(stats.lastRun.startedAt)}` : "belum pernah crawl"}
+        />
+      </section>
 
-        {/* Distribusi skor */}
-        {stats && total > 0 && (
-          <div className="mt-3 flex items-end gap-1">
+      {/* ---------------- Distribusi skor ---------------- */}
+      {stats && total > 0 && (
+        <div className="mt-6">
+          <h2 className="text-[10px] font-medium tracking-[0.08em] text-faint uppercase">
+            Distribusi skor
+          </h2>
+          <div className="mt-2 flex items-end gap-1.5">
             {stats.scoreBuckets.map((b) => {
               const max = Math.max(...stats!.scoreBuckets.map((x) => x.count), 1);
-              const h = Math.max(2, (b.count / max) * 28);
+              const h = Math.max(2, (b.count / max) * 40);
+              // Sorot hanya rentang yang benar-benar di atas ambang profil.
+              const passing = b.lo >= threshold;
               return (
                 <div key={b.range} className="group flex-1" title={`${b.range}: ${b.count} lowongan`}>
                   <div
                     className={
-                      b.range === "70-79" || b.range === "80-89" || b.range === "90-100"
-                        ? "rounded-t bg-emerald-400/50 transition-colors group-hover:bg-emerald-400/80"
-                        : "rounded-t bg-white/12 transition-colors group-hover:bg-white/25"
+                      passing
+                        ? "rounded-t-sm bg-pass transition-colors group-hover:bg-pass/75"
+                        : "rounded-t-sm bg-line-strong transition-colors group-hover:bg-faint"
                     }
                     style={{ height: `${h}px` }}
                   />
-                  <div className="mt-1 text-center font-mono text-[9px] text-zinc-600">{b.range}</div>
+                  <div className="mt-1.5 font-mono text-[9px] text-faint tabular-nums">
+                    {b.range}
+                  </div>
                 </div>
               );
             })}
           </div>
-        )}
-      </header>
+        </div>
+      )}
 
       {/* ---------------- Filter ---------------- */}
-      <Suspense fallback={<div className="h-14" />}>
-        <FilterBar
-          sources={sourceOptions}
-          families={familyOptions}
-          total={total}
-          shown={filteredTotal}
-        />
-      </Suspense>
+      <div className="mt-8">
+        <Suspense fallback={<div className="h-12" />}>
+          <FilterBar
+            sources={sourceOptions}
+            families={familyOptions}
+            total={total}
+            shown={filteredTotal}
+            threshold={threshold}
+          />
+        </Suspense>
+      </div>
 
       {/* ---------------- Hasil ---------------- */}
-      <div className="mt-4 space-y-2.5">
+      <div className="mt-2">
         {dbError && (
           <Notice tone="error" title="Database belum siap">
             {dbError}
             <br />
-            Jalankan <code className="text-zinc-300">bun run crawl</code> dulu untuk mengisi data.
+            Jalankan <code className="text-fg">bun run crawl</code> dulu untuk mengisi data.
           </Notice>
         )}
 
@@ -183,7 +195,7 @@ export default async function Home({ searchParams }: Props) {
             {total === 0 ? (
               <>
                 Database masih kosong. Jalankan{" "}
-                <code className="text-zinc-300">bun run crawl</code> di terminal, atau klik
+                <code className="text-fg">bun run crawl</code> di terminal, atau klik
                 &ldquo;Ambil lowongan&rdquo; di atas.
               </>
             ) : (
@@ -196,19 +208,22 @@ export default async function Home({ searchParams }: Props) {
         )}
 
         {jobs.map((job, i) => (
-          <JobCard key={job.id} job={job} rank={i + 1} />
+          <JobCard key={job.id} job={job} rank={i + 1} threshold={threshold} />
         ))}
       </div>
 
       {jobs.length > 0 && (
-        <div className="mt-8 flex flex-col items-center gap-3">
-          <p className="text-[11px] text-zinc-600">
-            Halaman {page} dari {totalPages} — {filteredTotal} lowongan cocok, 10 per halaman.
+        <div className="mt-10 flex flex-col items-center gap-3">
+          <p className="text-[11px] text-faint">
+            Halaman {page} dari {totalPages} — {nf(filteredTotal)} lowongan cocok, 10 per halaman.
           </p>
           {totalPages > 1 && (
             <nav className="flex items-center gap-1" aria-label="Paginasi">
               {page > 1 && (
-                <a href={pageHref(page - 1)} className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-zinc-300 hover:text-white">
+                <a
+                  href={pageHref(page - 1)}
+                  className="h-7 rounded-md border border-line px-2.5 text-xs text-muted hover:border-line-strong hover:text-fg"
+                >
                   ← Sebelumnya
                 </a>
               )}
@@ -216,16 +231,14 @@ export default async function Home({ searchParams }: Props) {
                 .filter((p) => p === 1 || p === totalPages || Math.abs(p - page) <= 1)
                 .map((p, i, arr) => (
                   <span key={p} className="flex items-center gap-1">
-                    {i > 0 && arr[i - 1] !== p - 1 && (
-                      <span className="px-1 text-zinc-700">…</span>
-                    )}
+                    {i > 0 && arr[i - 1] !== p - 1 && <span className="px-1 text-faint">…</span>}
                     <a
                       href={pageHref(p)}
                       aria-current={p === page ? "page" : undefined}
                       className={
                         p === page
-                          ? "rounded-lg bg-white px-3 py-1.5 text-xs font-medium text-zinc-900"
-                          : "rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-zinc-300 hover:text-white"
+                          ? "h-7 rounded-md bg-fg px-2.5 text-xs font-medium text-bg"
+                          : "h-7 rounded-md border border-line px-2.5 text-xs text-muted hover:border-line-strong hover:text-fg"
                       }
                     >
                       {p}
@@ -233,7 +246,10 @@ export default async function Home({ searchParams }: Props) {
                   </span>
                 ))}
               {page < totalPages && (
-                <a href={pageHref(page + 1)} className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-zinc-300 hover:text-white">
+                <a
+                  href={pageHref(page + 1)}
+                  className="h-7 rounded-md border border-line px-2.5 text-xs text-muted hover:border-line-strong hover:text-fg"
+                >
                   Berikutnya →
                 </a>
               )}
@@ -243,17 +259,17 @@ export default async function Home({ searchParams }: Props) {
       )}
 
       {/* ---------------- Kaki: info bobot ---------------- */}
-      <footer className="mt-12 border-t border-white/8 pt-5">
-        <h2 className="text-[11px] font-medium tracking-wide text-zinc-500 uppercase">
+      <footer className="mt-14 border-t border-line pt-6">
+        <h2 className="text-[10px] font-medium tracking-[0.08em] text-faint uppercase">
           Cara skor dihitung
         </h2>
-        <div className="mt-2 grid gap-1.5 text-[11px] text-zinc-500 sm:grid-cols-2">
+        <div className="mt-3 grid gap-2 text-[11px] text-muted sm:grid-cols-2">
           <Weight label="Skills overlap" value={profile.scoring.weights.skills} note="hal pertama yang dicek hiring manager" />
           <Weight label="Seniority fit" value={profile.scoring.weights.seniority} note="menjaga dari penolakan satu baris" />
           <Weight label="Domain fit" value={profile.scoring.weights.domain} note="judul sama, industri beda ≠ pekerjaan sama" />
           <Weight label="Practical fit" value={profile.scoring.weights.practical} note="lokasi, remote, gaji" />
         </div>
-        <p className="mt-3 text-[10px] leading-relaxed text-zinc-600">
+        <p className="mt-4 max-w-[68ch] text-[11px] leading-relaxed text-faint">
           Kalau lowongan tidak mencantumkan data untuk sebuah komponen (mis. gaji tidak
           disebutkan), komponen itu ditandai &ldquo;tidak dinilai&rdquo; dan bobotnya
           dialihkan ke komponen lain — supaya data yang hilang tidak dihitung sebagai
@@ -268,23 +284,24 @@ function Stat({
   label,
   value,
   accent,
-  small,
+  note,
 }: {
   label: string;
-  value: string | number;
-  accent?: string;
-  small?: boolean;
+  value: string;
+  accent?: boolean;
+  note?: string;
 }) {
   return (
-    <div className="rounded-lg border border-white/8 bg-white/[0.02] px-3 py-2">
-      <div className="text-[10px] tracking-wide text-zinc-500 uppercase">{label}</div>
+    <div className="bg-surface px-4 py-3">
+      <div className="text-[10px] tracking-[0.06em] text-faint uppercase">{label}</div>
       <div
-        className={`mt-0.5 font-semibold tabular-nums ${small ? "text-xs" : "text-lg"} ${
-          accent ?? "text-zinc-200"
+        className={`mt-1 font-mono text-xl font-medium tabular-nums ${
+          accent ? "text-pass" : "text-fg"
         }`}
       >
         {value}
       </div>
+      {note && <div className="mt-0.5 text-[10px] text-faint">{note}</div>}
     </div>
   );
 }
@@ -292,9 +309,9 @@ function Stat({
 function Weight({ label, value, note }: { label: string; value: number; note: string }) {
   return (
     <div className="flex items-baseline gap-2">
-      <span className="w-10 shrink-0 font-mono text-xs font-semibold text-zinc-300">{value}</span>
-      <span className="text-zinc-400">{label}</span>
-      <span className="text-zinc-600">— {note}</span>
+      <span className="w-7 shrink-0 font-mono text-xs font-medium text-fg tabular-nums">{value}</span>
+      <span className="text-fg">{label}</span>
+      <span className="text-faint">— {note}</span>
     </div>
   );
 }
@@ -312,20 +329,14 @@ function Notice({
     <div
       className={
         tone === "error"
-          ? "rounded-xl border border-rose-500/25 bg-rose-500/5 p-5"
-          : "rounded-xl border border-white/8 bg-white/[0.02] p-8 text-center"
+          ? "rounded-lg border border-danger/30 bg-danger-wash p-5"
+          : "rounded-lg border border-line bg-surface p-10 text-center"
       }
     >
-      <h3
-        className={
-          tone === "error"
-            ? "text-sm font-medium text-rose-200"
-            : "text-sm font-medium text-zinc-300"
-        }
-      >
+      <h3 className={tone === "error" ? "text-sm font-medium text-danger" : "text-sm font-medium text-fg"}>
         {title}
       </h3>
-      <p className="mt-1.5 text-xs leading-relaxed text-zinc-500">{children}</p>
+      <p className="mt-1.5 text-xs leading-relaxed text-muted">{children}</p>
     </div>
   );
 }

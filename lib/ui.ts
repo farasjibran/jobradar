@@ -38,86 +38,88 @@ export function timeAgo(iso: string | null): string {
   return `${Math.round(diff / (30 * day))} bulan lalu`;
 }
 
+/**
+ * Status kecocokan sebuah lowongan.
+ *
+ * Token warna dipakai lewat opacity modifier Tailwind v4 supaya warnanya
+ * ikut berubah saat tema gelap/terang ditukar.
+ */
 export const VERDICT_META: Record<
   string,
-  { label: string; text: string; bg: string; ring: string; dot: string }
+  { label: string; text: string; bg: string; dot: string }
 > = {
   strong: {
     label: "Sangat cocok",
-    text: "text-emerald-300",
-    bg: "bg-emerald-500/10",
-    ring: "ring-emerald-500/30",
-    dot: "bg-emerald-400",
+    text: "text-pass",
+    bg: "bg-pass-wash",
+    dot: "bg-pass",
   },
   good: {
     label: "Cocok",
-    text: "text-teal-300",
-    bg: "bg-teal-500/10",
-    ring: "ring-teal-500/30",
-    dot: "bg-teal-400",
+    text: "text-pass",
+    bg: "bg-pass-wash",
+    dot: "bg-pass",
   },
   borderline: {
     label: "Layak dicoba",
-    text: "text-amber-300",
-    bg: "bg-amber-500/10",
-    ring: "ring-amber-500/30",
-    dot: "bg-amber-400",
+    text: "text-warn",
+    bg: "bg-warn-wash",
+    dot: "bg-warn",
   },
   weak: {
     label: "Kurang cocok",
-    text: "text-zinc-400",
-    bg: "bg-zinc-500/10",
-    ring: "ring-zinc-500/30",
-    dot: "bg-zinc-500",
+    text: "text-faint",
+    bg: "bg-sunken",
+    dot: "bg-faint",
   },
 };
 
+/**
+ * Empat komponen skor.
+ *
+ * Bar komponen sengaja monokrom — warna tidak lagi jadi dekorasi, yang
+ * membedakan adalah panjang bar dan angkanya. `color` dipakai hanya untuk
+ * label teks di halaman detail.
+ */
 export const COMPONENT_META: Record<
   string,
-  { label: string; short: string; hint: string; color: string; bar: string }
+  { label: string; short: string; hint: string; color: string }
 > = {
   skills: {
     label: "Skills Overlap",
     short: "Skills",
     hint: "Kecocokan skill teknis — hal pertama yang dicek hiring manager",
-    color: "text-violet-300",
-    bar: "bg-violet-400",
+    color: "text-fg",
   },
   seniority: {
     label: "Seniority Fit",
     short: "Seniority",
-    hint: "Level & tahun pengalaman — menjaga kamu dari lowongan yang menolak di baris pertama",
-    color: "text-sky-300",
-    bar: "bg-sky-400",
+    hint: "Level & tahun pengalaman — menjaga kamu dari penolakan satu baris",
+    color: "text-fg",
   },
   domain: {
     label: "Domain Fit",
     short: "Domain",
     hint: "Kecocokan industri — judul sama di industri berbeda bukan pekerjaan yang sama",
-    color: "text-fuchsia-300",
-    bar: "bg-fuchsia-400",
+    color: "text-fg",
   },
   practical: {
     label: "Practical Fit",
     short: "Praktis",
     hint: "Lokasi, remote, dan gaji — hal yang membunuh tawaran setelah empat interview",
-    color: "text-orange-300",
-    bar: "bg-orange-400",
+    color: "text-fg",
   },
 };
 
-export const SOURCE_META: Record<string, { label: string; className: string }> = {
-  linkedin: { label: "LinkedIn", className: "bg-[#0a66c2]/15 text-[#5aa9f0] ring-[#0a66c2]/40" },
-  jobstreet: { label: "JobStreet", className: "bg-[#e60278]/15 text-[#f472b6] ring-[#e60278]/40" },
-  glints: { label: "Glints", className: "bg-[#0caa41]/15 text-[#4ade80] ring-[#0caa41]/40" },
-  kitalulus: { label: "KitaLulus", className: "bg-[#f59e0b]/15 text-[#fbbf24] ring-[#f59e0b]/40" },
-  manual: { label: "Manual", className: "bg-zinc-500/15 text-zinc-300 ring-zinc-500/40" },
+/** Sumber lowongan. Label saja; warna brand portal dibuang demi monoton. */
+export const SOURCE_META: Record<string, { label: string }> = {
+  linkedin: { label: "LinkedIn" },
+  jobstreet: { label: "JobStreet" },
+  glints: { label: "Glints" },
+  kitalulus: { label: "KitaLulus" },
+  manual: { label: "Manual" },
 };
 
-export function scoreColor(score: number): string {
-  if (score >= 85) return "text-emerald-300";
-  if (score >= 75) return "text-teal-300";
-  if (score >= 70) return "text-amber-300";
-  if (score >= 60) return "text-orange-300";
-  return "text-zinc-400";
+export function sourceLabel(source: string): string {
+  return SOURCE_META[source]?.label ?? source;
 }

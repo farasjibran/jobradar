@@ -3,7 +3,7 @@
 # JobRadar
 
 **Lowongan dari LinkedIn & JobStreet, dinilai 0–100 terhadap profil kamu,
-lolos ambang ≥ 70 saja yang ditampilkan.**
+hanya yang di atas ambang profil yang ditampilkan.**
 
 [![Next.js](https://img.shields.io/badge/Next.js-15-000000?style=flat-square&logo=next.js&logoColor=white)](https://nextjs.org)
 [![React](https://img.shields.io/badge/React-19-087ea4?style=flat-square&logo=react&logoColor=white)](https://react.dev)
@@ -28,7 +28,7 @@ JobRadar menyaring itu lebih dulu:
 1. **Crawl** lowongan dari LinkedIn & JobStreet (sopan: jeda 2.5–6 detik, cache 12 jam).
 2. **Gate** — judul di luar `role_families` dibuang sebelum dinilai.
 3. **Nilai** setiap lowongan 0–100 dari empat komponen.
-4. **Tampilkan** hanya yang ≥ 70, lengkap dengan rincian kenapa skornya segitu.
+4. **Tampilkan** hanya yang di atas ambang skor, lengkap dengan rincian kenapa skornya segitu.
 
 Dari 148 lowongan pada tangkapan layar di atas, **4 yang lolos**.
 
@@ -104,7 +104,7 @@ kode tidak perlu disentuh.**
 | `candidate.domains` | Industri yang pernah kamu kerjakan |
 | `candidate.location` | Area prioritas (skor penuh) vs yang masih bisa dijangkau (skor sebagian) |
 | `candidate.salary` | Batas keras, target bulanan, batas atas |
-| `scoring.threshold` | Ambang tampil, default `70` |
+| `scoring.threshold` | Ambang tampil. Nilainya di `profile.yaml` (sekarang `65`) |
 | `crawl.queries` | Query + lokasi yang dikirim ke tiap sumber |
 
 ## Perintah
@@ -161,7 +161,7 @@ bun run analyze
 
 Menjalankan pipeline di atas cache lalu menampilkan:
 
-- **Distribusi skor** dalam bucket 90–100, 80–89, 70–79, 60–69, 0–59
+- **Distribusi skor** dalam bucket yang dibagi tepat di ambang profil
 - **Alasan penolakan** — apakah digate role family, atau dinilai tapi di bawah ambang
 - **Komponen yang paling sering kosong** — tanda `profile.yaml` masih perlu dilengkapi
 

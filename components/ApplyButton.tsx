@@ -42,16 +42,17 @@ export function ApplyButton({ id, initialApplied }: Props) {
         type="button"
         onClick={toggle}
         disabled={pending}
+        aria-pressed={applied}
         className={clsx(
-          "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-50",
+          "inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-xs font-medium transition-colors disabled:opacity-50",
           applied
-            ? "border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/20"
-            : "bg-white text-zinc-900 hover:bg-zinc-200",
+            ? "border-pass/40 bg-pass-wash text-pass hover:bg-pass-wash hover:border-pass/60"
+            : "border-fg bg-fg text-bg hover:opacity-90",
         )}
       >
-        {pending ? "Menyimpan…" : applied ? "✓ Sudah dilamar — batalkan" : "Tandai sudah dilamar"}
+        {pending ? "Menyimpan…" : applied ? "Sudah dilamar — batalkan" : "Tandai sudah dilamar"}
       </button>
-      {failed && <span className="text-[11px] text-rose-300">Gagal menyimpan. Coba lagi.</span>}
+      {failed && <span className="text-[11px] text-danger">Gagal menyimpan. Coba lagi.</span>}
     </div>
   );
 }

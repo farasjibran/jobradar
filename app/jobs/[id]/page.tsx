@@ -37,54 +37,45 @@ export default async function JobDetail({ params }: Props) {
   if (!job) notFound();
 
   const profile = await loadProfile();
+  const threshold = profile.scoring.threshold;
   const verdict = VERDICT_META[job.verdict] ?? VERDICT_META.weak;
   const source = SOURCE_META[job.source] ?? SOURCE_META.manual;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pb-20">
-      {/* ---------------- Header ---------------- */}
+    <div className="mx-auto max-w-3xl px-4 pb-24">
+      {/* ---------------- Kembali ---------------- */}
       <div className="pt-6">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-xs text-zinc-500 transition-colors hover:text-zinc-300"
+          className="inline-flex items-center gap-1.5 text-xs text-muted transition-colors hover:text-fg"
         >
-          <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden>
-            <path d="M10.5 3.5 6 8l4.5 4.5" stroke="currentColor" strokeWidth="1.5" fill="none" />
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
+            <path d="M10.5 3.5 6 8l4.5 4.5" />
           </svg>
           Kembali ke daftar
         </Link>
       </div>
 
-      <header className="mt-4 flex flex-wrap items-start gap-5">
-        <ScoreRing score={job.totalScore} size={104} stroke={8} showScale />
+      {/* ---------------- Header ---------------- */}
+      <header className="mt-5 flex flex-wrap items-start gap-6 border-b border-line pb-6">
+        <ScoreRing score={job.totalScore} size={96} stroke={7} threshold={threshold} showScale />
+
         <div className="min-w-[240px] flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span
-              className={`rounded-full px-2 py-0.5 text-[10px] font-medium ring-1 ring-inset ${verdict.bg} ${verdict.text} ${verdict.ring}`}
-            >
-              {verdict.label}
-            </span>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className={`text-[11px] font-medium ${verdict.text}`}>{verdict.label}</span>
             {job.applied && (
-              <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-300 ring-1 ring-emerald-500/30 ring-inset">
-                ✓ Sudah dilamar
+              <span className="font-mono text-[10px] tracking-wide text-pass uppercase">
+                Sudah dilamar
               </span>
             )}
-            <span
-              className={`rounded px-1.5 py-0.5 text-[10px] font-medium ring-1 ring-inset ${source.className}`}
-            >
-              {source.label}
-            </span>
-            {job.roleLabel && (
-              <span className="rounded bg-white/6 px-1.5 py-0.5 text-[10px] text-zinc-400">
-                {job.roleLabel}
-              </span>
-            )}
+            <span className="text-[11px] text-faint">{source.label}</span>
+            {job.roleLabel && <span className="text-[11px] text-faint">{job.roleLabel}</span>}
           </div>
 
-          <h1 className="mt-2 text-lg leading-snug font-semibold text-zinc-100">{job.title}</h1>
-          <p className="mt-0.5 text-sm text-zinc-400">{job.company || "—"}</p>
+          <h1 className="mt-2 text-xl leading-snug font-semibold text-fg">{job.title}</h1>
+          <p className="mt-1 text-sm text-muted">{job.company || "—"}</p>
 
-          <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
+          <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2 text-xs sm:grid-cols-3">
             <Meta label="Lokasi" value={job.location || "—"} />
             <Meta label="Sistem kerja" value={job.workMode || "—"} />
             <Meta label="Gaji" value={job.salaryText || "Tidak dicantumkan"} />
@@ -93,37 +84,39 @@ export default async function JobDetail({ params }: Props) {
             <Meta label="Ditemukan" value={timeAgo(job.firstSeenAt)} />
           </dl>
 
-          <a
-            href={job.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-medium text-zinc-900 transition-colors hover:bg-zinc-200"
-          >
-            Buka lowongan asli
-            <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
-              <path d="M6 3h7v7M13 3 6.5 9.5" />
-            </svg>
-          </a>
-          <ApplyButton id={job.id} initialApplied={job.applied} />
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <a
+              href={job.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-8 items-center gap-1.5 rounded-md bg-fg px-3 text-xs font-medium text-bg transition-opacity hover:opacity-90"
+            >
+              Buka lowongan asli
+              <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
+                <path d="M6 3h7v7M13 3 6.5 9.5" />
+              </svg>
+            </a>
+            <ApplyButton id={job.id} initialApplied={job.applied} />
+          </div>
         </div>
       </header>
 
       {/* ---------------- Rincian skor ---------------- */}
       <section className="mt-8">
-        <h2 className="text-[11px] font-medium tracking-wide text-zinc-500 uppercase">
+        <h2 className="text-[10px] font-medium tracking-[0.08em] text-faint uppercase">
           Rincian skor
         </h2>
-        <div className="mt-3 space-y-1 rounded-xl border border-white/8 bg-white/[0.02] p-4">
+        <div className="mt-3 rounded-lg border border-line bg-surface p-5">
           {job.components.map((c) => (
             <ScoreBar key={c.key} component={c} showReasons />
           ))}
-          <div className="mt-3 flex items-center justify-between border-t border-white/8 pt-3">
-            <span className="text-xs font-medium text-zinc-300">Total</span>
-            <span className="font-mono text-sm font-semibold tabular-nums text-zinc-100">
+          <div className="mt-3 flex items-center justify-between border-t border-line pt-3">
+            <span className="text-xs font-medium text-fg">Total</span>
+            <span className="font-mono text-sm font-medium text-fg tabular-nums">
               {job.totalScore}
-              <span className="text-zinc-600">/100</span>
-              <span className="ml-2 text-[10px] font-normal text-zinc-500">
-                ambang {profile.scoring.threshold}
+              <span className="text-faint">/100</span>
+              <span className="ml-2 text-[10px] font-normal text-faint">
+                ambang {threshold}
               </span>
             </span>
           </div>
@@ -132,7 +125,7 @@ export default async function JobDetail({ params }: Props) {
 
       {/* ---------------- Penjelasan tiap komponen ---------------- */}
       <section className="mt-8">
-        <h2 className="text-[11px] font-medium tracking-wide text-zinc-500 uppercase">
+        <h2 className="text-[10px] font-medium tracking-[0.08em] text-faint uppercase">
           Kenapa skornya begitu
         </h2>
         <div className="mt-3 space-y-3">
@@ -145,21 +138,19 @@ export default async function JobDetail({ params }: Props) {
       {/* ---------------- Skill ---------------- */}
       {(job.matchedSkills.length > 0 || job.missingSkills.length > 0) && (
         <section className="mt-8">
-          <h2 className="text-[11px] font-medium tracking-wide text-zinc-500 uppercase">
+          <h2 className="text-[10px] font-medium tracking-[0.08em] text-faint uppercase">
             Skill
           </h2>
-          <div className="mt-3 rounded-xl border border-white/8 bg-white/[0.02] p-4">
+          <div className="mt-3 rounded-lg border border-line bg-surface p-5">
             {job.matchedSkills.length > 0 && (
               <>
-                <div className="text-[10px] tracking-wide text-emerald-400/80 uppercase">
+                <div className="text-[10px] tracking-[0.06em] text-faint uppercase">
                   Cocok dengan profil kamu ({job.matchedSkills.length})
                 </div>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {job.matchedSkills.map((s) => (
-                    <span
-                      key={s}
-                      className="rounded bg-emerald-500/10 px-2 py-0.5 text-[11px] text-emerald-300 ring-1 ring-emerald-500/20 ring-inset"
-                    >
+                <div className="mt-2.5 flex flex-wrap gap-x-2 gap-y-1 text-xs">
+                  {job.matchedSkills.map((s, i) => (
+                    <span key={s} className="text-pass">
+                      {i > 0 && <span className="mr-2 text-faint">·</span>}
                       {s}
                     </span>
                   ))}
@@ -168,20 +159,18 @@ export default async function JobDetail({ params }: Props) {
             )}
             {job.missingSkills.length > 0 && (
               <>
-                <div className="mt-4 text-[10px] tracking-wide text-zinc-500 uppercase">
+                <div className="mt-5 text-[10px] tracking-[0.06em] text-faint uppercase">
                   Diminta, belum ada di profil ({job.missingSkills.length})
                 </div>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {job.missingSkills.map((s) => (
-                    <span
-                      key={s}
-                      className="rounded bg-white/5 px-2 py-0.5 text-[11px] text-zinc-500 ring-1 ring-white/8 ring-inset"
-                    >
+                <div className="mt-2.5 flex flex-wrap gap-x-2 gap-y-1 text-xs text-faint">
+                  {job.missingSkills.map((s, i) => (
+                    <span key={s} className="line-through decoration-faint">
+                      {i > 0 && <span className="mr-2 no-underline">·</span>}
                       {s}
                     </span>
                   ))}
                 </div>
-                <p className="mt-2 text-[10px] text-zinc-600">
+                <p className="mt-3 text-[11px] text-faint">
                   Skill yang sering muncul di lowongan lolos filter bisa jadi prioritas belajar.
                 </p>
               </>
@@ -193,11 +182,11 @@ export default async function JobDetail({ params }: Props) {
       {/* ---------------- Deskripsi asli ---------------- */}
       {job.description && (
         <section className="mt-8">
-          <h2 className="text-[11px] font-medium tracking-wide text-zinc-500 uppercase">
+          <h2 className="text-[10px] font-medium tracking-[0.08em] text-faint uppercase">
             Deskripsi lowongan
           </h2>
-          <div className="mt-3 max-h-[520px] overflow-y-auto rounded-xl border border-white/8 bg-white/[0.02] p-4">
-            <pre className="font-sans text-xs leading-relaxed whitespace-pre-wrap text-zinc-400">
+          <div className="mt-3 max-h-[520px] overflow-y-auto rounded-lg border border-line bg-surface p-5">
+            <pre className="font-sans text-xs leading-relaxed whitespace-pre-wrap text-muted">
               {job.description}
             </pre>
           </div>
@@ -210,8 +199,8 @@ export default async function JobDetail({ params }: Props) {
 function Meta({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[10px] tracking-wide text-zinc-600 uppercase">{label}</dt>
-      <dd className="truncate text-zinc-300">{value}</dd>
+      <dt className="text-[10px] tracking-[0.06em] text-faint uppercase">{label}</dt>
+      <dd className="truncate text-fg">{value}</dd>
     </div>
   );
 }
@@ -222,34 +211,34 @@ function ComponentDetail({ component }: { component: ComponentScore }) {
   const explanations = (component.detail.explanation as string[]) ?? [];
 
   return (
-    <div className="rounded-xl border border-white/8 bg-white/[0.02] p-4">
+    <div className="rounded-lg border border-line bg-surface p-5">
       <div className="flex items-baseline justify-between gap-3">
-        <h3 className={`text-xs font-medium ${meta?.color ?? "text-zinc-300"}`}>
+        <h3 className={`text-xs font-medium ${meta?.color ?? "text-fg"}`}>
           {component.label}
         </h3>
         <span className="font-mono text-xs tabular-nums">
           {component.assessed ? (
             <>
-              <span className="text-zinc-200">{component.score}</span>
-              <span className="text-zinc-600">/{component.max}</span>
+              <span className="text-fg">{component.score}</span>
+              <span className="text-faint">/{component.max}</span>
             </>
           ) : (
-            <span className="text-zinc-500">tidak dinilai</span>
+            <span className="text-faint">tidak dinilai</span>
           )}
         </span>
       </div>
-      {meta?.hint && <p className="mt-1 text-[10px] text-zinc-600">{meta.hint}</p>}
+      {meta?.hint && <p className="mt-1 text-[11px] text-faint">{meta.hint}</p>}
 
       {!component.assessed ? (
-        <p className="mt-2 text-[11px] leading-relaxed text-zinc-500">
+        <p className="mt-2.5 text-[11px] leading-relaxed text-muted">
           Lowongan ini tidak memberikan data untuk komponen tersebut, jadi bobotnya
           dialihkan ke komponen lain dan komponen ini tidak mempengaruhi skor.
         </p>
       ) : (
-        <ul className="mt-2 space-y-1">
+        <ul className="mt-2.5 space-y-1">
           {explanations.map((e, i) => (
-            <li key={i} className="flex gap-2 text-[11px] leading-relaxed text-zinc-500">
-              <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-zinc-600" />
+            <li key={i} className="flex gap-2 text-[11px] leading-relaxed text-muted">
+              <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-faint" />
               {e}
             </li>
           ))}
@@ -312,8 +301,8 @@ function RawDetail({ component }: { component: ComponentScore }) {
   if (!rows.length) return null;
 
   return (
-    <details className="group mt-3">
-      <summary className="cursor-pointer list-none text-[10px] text-zinc-600 transition-colors select-none hover:text-zinc-400">
+    <details className="group mt-4">
+      <summary className="cursor-pointer list-none text-[10px] text-faint transition-colors select-none hover:text-muted">
         <span className="inline-flex items-center gap-1">
           <svg
             className="transition-transform group-open:rotate-90"
@@ -328,11 +317,11 @@ function RawDetail({ component }: { component: ComponentScore }) {
           angka mentah
         </span>
       </summary>
-      <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 font-mono text-[10px]">
+      <dl className="mt-2.5 space-y-1 font-mono text-[10px]">
         {rows.map(([k, v]) => (
-          <div key={k} className="col-span-2 grid grid-cols-[minmax(120px,auto)_1fr] gap-3">
-            <dt className="text-zinc-600">{k}</dt>
-            <dd className="break-words text-zinc-400">{v}</dd>
+          <div key={k} className="grid grid-cols-[minmax(120px,auto)_1fr] gap-3">
+            <dt className="text-faint">{k}</dt>
+            <dd className="break-words text-muted">{v}</dd>
           </div>
         ))}
       </dl>

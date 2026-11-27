@@ -67,18 +67,16 @@ console.log(`  Practical ${avg((s) => s.components[3].score)} / 15`);
 console.log(`  TOTAL     ${avg((s) => s.total)} / 100`);
 
 console.log("\nDistribusi skor:");
-const buckets = [
-  [90, 101],
-  [80, 90],
-  [70, 80],
-  [60, 70],
-  [50, 60],
-  [0, 50],
-];
-for (const [lo, hi] of buckets) {
+// Bucket dibagi tepat di ambang profil, supaya bar pertama = yang lolos.
+const threshold = profile.scoring.threshold;
+const bounds = [threshold, threshold - 10, threshold - 20, threshold - 30, 0];
+for (let i = 0; i < bounds.length - 1; i++) {
+  const lo = bounds[i];
+  const hi = bounds[i + 1];
   const c = scored.filter((s) => s.total >= lo && s.total < hi).length;
   const bar = "#".repeat(Math.round((c / n) * 40));
-  console.log(`  ${String(lo).padStart(3)}-${hi - 1 < 100 ? hi - 1 : 100}  ${String(c).padStart(3)} ${bar}`);
+  const label = i === 0 ? `${lo}+` : `${lo}-${hi - 1}`;
+  console.log(`  ${label.padStart(7)} ${String(c).padStart(3)} ${bar}`);
 }
 
 console.log("\nSebaran per level senioritas (penyebab utama gagal):");

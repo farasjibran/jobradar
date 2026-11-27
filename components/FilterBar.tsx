@@ -15,10 +15,15 @@ interface Props {
   families: Option[];
   total: number;
   shown: number;
+  /** Ambang skor profil — dipakai sebagai opsi "Skor N+" di dropdown. */
+  threshold: number;
 }
 
+const CONTROL =
+  "h-8 rounded-md border border-line-strong bg-surface px-2.5 text-xs text-fg transition-colors hover:border-fg focus-visible:border-fg";
+
 /** Toolbar filter yang menulis ke query string (bisa dibagikan / di-bookmark). */
-export function FilterBar({ sources, families, total, shown }: Props) {
+export function FilterBar({ sources, families, total, shown, threshold }: Props) {
   const router = useRouter();
   const params = useSearchParams();
   const [pending, startTransition] = useTransition();
@@ -58,7 +63,7 @@ export function FilterBar({ sources, families, total, shown }: Props) {
   const activeFilters = [source, family, params.get("search")].filter(Boolean).length;
 
   return (
-    <div className="sticky top-0 z-20 -mx-4 border-b border-white/8 bg-[#0a0a0b]/85 px-4 py-3 backdrop-blur-xl">
+    <div className="sticky top-0 z-20 -mx-4 border-y border-line bg-bg/90 px-4 py-2 backdrop-blur-md">
       <div className="flex flex-wrap items-center gap-2">
         {/* Pencarian */}
         <form
@@ -69,9 +74,9 @@ export function FilterBar({ sources, families, total, shown }: Props) {
           }}
         >
           <svg
-            className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-zinc-500"
-            width="13"
-            height="13"
+            className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-faint"
+            width="12"
+            height="12"
             viewBox="0 0 16 16"
             fill="currentColor"
             aria-hidden
@@ -83,7 +88,11 @@ export function FilterBar({ sources, families, total, shown }: Props) {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari judul, perusahaan, lokasi…"
-            className="w-full rounded-lg border border-white/10 bg-white/5 py-1.5 pr-2.5 pl-8 text-xs text-zinc-200 placeholder:text-zinc-600 focus:border-white/25 focus:bg-white/8 focus:outline-none"
+            aria-label="Cari lowongan"
+            className={clsx(
+              CONTROL,
+              "w-full py-1.5 pr-2.5 pl-7 placeholder:text-faint",
+            )}
           />
         </form>
 
@@ -113,8 +122,7 @@ export function FilterBar({ sources, families, total, shown }: Props) {
           options={[
             { value: "90", label: "Skor 90+" },
             { value: "80", label: "Skor 80+" },
-            { value: "70", label: "Skor 70+" },
-            { value: "60", label: "Skor 60+" },
+            { value: String(threshold), label: `Skor ${threshold}+` },
             { value: "0", label: "Semua skor" },
           ]}
           label="Ambang"
@@ -132,58 +140,25 @@ export function FilterBar({ sources, families, total, shown }: Props) {
           label="Urutkan"
         />
 
-        {/* Hanya yang lolos ambang */}
-        <button
-          type="button"
-          onClick={() => push({ onlyPassed: onlyPassed ? "0" : null })}
-          className={clsx(
-            "rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors",
-            onlyPassed
-              ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
-              : "border-white/10 bg-white/5 text-zinc-400 hover:text-zinc-200",
-          )}
-          title="Hanya tampilkan lowongan yang lolos ambang skor"
-        >
-          Lolos filter
-        </button>
-
         {/* Status lamaran: semua / sembunyikan sudah dilamar / hanya yang sudah dilamar */}
-        <button
-          type="button"
-          onClick={() =>
-            push({
-              hideApplied: hideApplied ? null : "1",
-              appliedOnly: null,
-            })
-          }
-          className={clsx(
-            "rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors",
-            hideApplied
-              ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
-              : "border-white/10 bg-white/5 text-zinc-400 hover:text-zinc-200",
-          )}
+        <Toggle
+          active={onlyPassed}
+          onClick={() => push({ onlyPassed: onlyPassed ? "0" : null })}
+          label="Lolos ambang"
+          title="Hanya tampilkan lowongan yang lolos ambang skor"
+        />
+        <Toggle
+          active={hideApplied}
+          onClick={() => push({ hideApplied: hideApplied ? null : "1", appliedOnly: null })}
+          label="Sembunyi dilamar"
           title="Sembunyikan lowongan yang sudah dilamar"
-        >
-          Sembunyi dilamar
-        </button>
-        <button
-          type="button"
-          onClick={() =>
-            push({
-              appliedOnly: appliedOnly ? null : "1",
-              hideApplied: null,
-            })
-          }
-          className={clsx(
-            "rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors",
-            appliedOnly
-              ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
-              : "border-white/10 bg-white/5 text-zinc-400 hover:text-zinc-200",
-          )}
+        />
+        <Toggle
+          active={appliedOnly}
+          onClick={() => push({ appliedOnly: appliedOnly ? null : "1", hideApplied: null })}
+          label="Sudah dilamar"
           title="Hanya tampilkan lowongan yang sudah dilamar"
-        >
-          Sudah dilamar
-        </button>
+        />
 
         {activeFilters > 0 && (
           <button
@@ -191,7 +166,7 @@ export function FilterBar({ sources, families, total, shown }: Props) {
             onClick={() =>
               push({ source: null, roleFamily: null, search: null, verdict: null })
             }
-            className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs text-zinc-400 transition-colors hover:text-zinc-200"
+            className={clsx(CONTROL, "text-muted hover:text-fg")}
           >
             Reset ({activeFilters})
           </button>
@@ -203,29 +178,40 @@ export function FilterBar({ sources, families, total, shown }: Props) {
             pending ? "opacity-40" : "opacity-100",
           )}
         >
-          <span className="text-zinc-200">{shown}</span>
-          <span className="text-zinc-600"> / {total} lowongan</span>
+          <span className="text-fg">{shown}</span>
+          <span className="text-faint"> / {total} lowongan</span>
         </span>
       </div>
-
-      {/* Modal loading saat filter berubah */}
-      {pending && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4">
-          <div className="flex flex-col items-center gap-3 rounded-2xl border border-white/10 bg-zinc-950 px-8 py-6 shadow-2xl">
-            <svg className="animate-spin text-violet-400" width="40" height="40" viewBox="0 0 24 24" fill="none" aria-hidden>
-              <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2.5" opacity=".2" />
-              <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-            </svg>
-            <p className="text-sm font-medium text-zinc-200">
-              Sedang memfilter kerjaan dan job…
-            </p>
-            <div className="h-1 w-40 overflow-hidden rounded-full bg-white/10">
-              <div className="shimmer-bar h-full w-1/2 rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500" />
-            </div>
-          </div>
-        </div>
-      )}
     </div>
+  );
+}
+
+/** Tombol pintasan aktif/nonaktif. */
+function Toggle({
+  active,
+  onClick,
+  label,
+  title,
+}: {
+  active: boolean;
+  onClick: () => void;
+  label: string;
+  title: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      title={title}
+      className={clsx(
+        CONTROL,
+        "font-medium",
+        active ? "border-line-strong bg-fg text-bg" : "text-muted hover:text-fg",
+      )}
+    >
+      {label}
+    </button>
   );
 }
 
@@ -245,17 +231,17 @@ function Select({
       value={value}
       onChange={(e) => onChange(e.target.value)}
       aria-label={label}
-      className="cursor-pointer rounded-lg border border-white/10 bg-white/5 py-1.5 pr-7 pl-2.5 text-xs text-zinc-300 focus:border-white/25 focus:bg-white/8 focus:outline-none"
+      className={clsx(CONTROL, "cursor-pointer pr-6 text-muted hover:text-fg")}
       style={{
         appearance: "none",
         backgroundImage:
-          "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 16 16' fill='%2371717a'><path d='M4.2 6.2 8 10l3.8-3.8'/></svg>\")",
+          "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 16 16' fill='none' stroke='%238b8b95' stroke-width='1.4'><path d='M4.2 6.2 8 10l3.8-3.8'/></svg>\")",
         backgroundRepeat: "no-repeat",
         backgroundPosition: "right 6px center",
       }}
     >
       {options.map((o) => (
-        <option key={o.value} value={o.value} className="bg-zinc-900 text-zinc-200">
+        <option key={o.value} value={o.value} className="bg-surface text-fg">
           {o.label}
           {o.count != null ? ` (${o.count})` : ""}
         </option>
