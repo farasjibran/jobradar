@@ -229,7 +229,7 @@ export default async function Home({ searchParams }: Props) {
                 {page > 1 && (
                   <a
                     href={pageHref(page - 1)}
-                    className="h-7 rounded-md border border-line px-2.5 text-xs text-muted hover:border-line-strong hover:text-fg"
+                    className="inline-flex h-7 items-center justify-center rounded-md border border-line px-2.5 text-xs text-muted hover:border-line-strong hover:text-fg"
                   >
                     ← Sebelumnya
                   </a>
@@ -247,8 +247,8 @@ export default async function Home({ searchParams }: Props) {
                         aria-current={p === page ? "page" : undefined}
                         className={
                           p === page
-                            ? "h-7 rounded-md bg-fg px-2.5 text-xs font-medium text-bg"
-                            : "h-7 rounded-md border border-line px-2.5 text-xs text-muted hover:border-line-strong hover:text-fg"
+                            ? "inline-flex h-7 items-center justify-center rounded-md bg-fg px-2.5 text-xs font-medium text-bg"
+                            : "inline-flex h-7 items-center justify-center rounded-md border border-line px-2.5 text-xs text-muted hover:border-line-strong hover:text-fg"
                         }
                       >
                         {p}
@@ -261,7 +261,7 @@ export default async function Home({ searchParams }: Props) {
                 {page < totalPages && (
                   <a
                     href={pageHref(page + 1)}
-                    className="h-7 rounded-md border border-line px-2.5 text-xs text-muted hover:border-line-strong hover:text-fg"
+                    className="inline-flex h-7 items-center justify-center rounded-md border border-line px-2.5 text-xs text-muted hover:border-line-strong hover:text-fg"
                   >
                     Berikutnya →
                   </a>
