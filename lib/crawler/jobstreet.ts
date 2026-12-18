@@ -20,7 +20,7 @@
 
 import { stripHtml } from "../text";
 import type { RawJob } from "../types";
-import { politeFetch, type RateLimiter } from "./http";
+import { buildCookieHeader, politeFetch, type RateLimiter } from "./http";
 
 const BASE = "https://id.jobstreet.com";
 const SEARCH = `${BASE}/api/jobsearch/v5/search`;
@@ -165,6 +165,8 @@ export interface CrawlJobStreetOptions {
   cacheTtlMs: number;
   timeoutMs: number;
   retries: number;
+  /** Cookie browser (mis. cf_clearance) untuk menembus WAF Cloudflare. */
+  cookie?: string;
   fetchDetails: boolean;
   pageSize: number;
   maxPages: number;
@@ -183,6 +185,16 @@ export async function crawlJobStreet(
   const out: RawJob[] = [];
   const seen = new Set<string>();
   const pageSize = query.pageSize ?? opts.pageSize;
+  const cookieHeader = buildCookieHeader(opts.cookie);
+  const searchHeaders = {
+    accept: "application/json, text/plain, */*",
+    referer: `${BASE}/id/`,
+    "accept-language": "id-ID,id;q=0.9,en;q=0.8",
+    "sec-fetch-dest": "empty",
+    "sec-fetch-mode": "cors",
+    "sec-fetch-site": "same-origin",
+    ...cookieHeader,
+  };
 
   for (let page = 1; page <= opts.maxPages; page++) {
     if (opts.shouldStop?.()) break;
@@ -201,14 +213,21 @@ export async function crawlJobStreet(
     let json: JobStreetSearchResponse;
     try {
       const res = await politeFetch(url, {
-        headers: { accept: "application/json", referer: `${BASE}/` },
+        headers: searchHeaders,
         timeoutMs: opts.timeoutMs,
         retries: opts.retries,
         cacheDir: opts.cacheDir,
         cacheTtlMs: opts.cacheTtlMs,
+        noCache: true,
       });
       if (res.status !== 200) {
-        opts.onProgress?.(`JobStreet: status ${res.status} untuk "${query.keywords}" — dilewati`);
+        const hint =
+          res.status === 403
+            ? " (diblokir Cloudflare — coba JOBSTREET_COOKIE atau jaringan/proxy lain)"
+            : "";
+        opts.onProgress?.(
+          `JobStreet: status ${res.status} untuk "${query.keywords}" — dilewati${hint}`,
+        );
         break;
       }
       json = JSON.parse(res.body) as JobStreetSearchResponse;
@@ -231,7 +250,7 @@ export async function crawlJobStreet(
         await opts.limiter.wait();
         try {
           const d = await politeFetch(DETAIL(job.externalId), {
-            headers: { accept: "text/html" },
+            headers: { accept: "text/html", ...cookieHeader },
             timeoutMs: opts.timeoutMs,
             retries: opts.retries,
             cacheDir: opts.cacheDir,

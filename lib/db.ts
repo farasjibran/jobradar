@@ -80,6 +80,14 @@ function migrate(d: Database): void {
       updated_jobs  INTEGER NOT NULL DEFAULT 0,
       passed_jobs   INTEGER NOT NULL DEFAULT 0,
       rejected      INTEGER NOT NULL DEFAULT 0,
+      raw_total     INTEGER NOT NULL DEFAULT 0,
+      unique_jobs   INTEGER NOT NULL DEFAULT 0,
+      discarded_old INTEGER NOT NULL DEFAULT 0,
+      discarded_role INTEGER NOT NULL DEFAULT 0,
+      scored_jobs   INTEGER NOT NULL DEFAULT 0,
+      saved_jobs    INTEGER NOT NULL DEFAULT 0,
+      not_saved     INTEGER NOT NULL DEFAULT 0,
+      by_source     TEXT NOT NULL DEFAULT '{}',
       errors        TEXT NOT NULL DEFAULT '[]',
       duration_ms   INTEGER
     );
@@ -95,6 +103,25 @@ function migrate(d: Database): void {
   if (!names.has("applied")) d.exec("ALTER TABLE jobs ADD COLUMN applied INTEGER NOT NULL DEFAULT 0;");
   if (!names.has("applied_at")) d.exec("ALTER TABLE jobs ADD COLUMN applied_at TEXT;");
   d.exec("CREATE INDEX IF NOT EXISTS idx_jobs_applied ON jobs (applied);");
+
+  // Kolom statistik funnel crawl — migrasi aman untuk DB yang sudah ada.
+  const runCols = d.prepare("PRAGMA table_info(crawl_runs)").all() as { name: string }[];
+  const runNames = new Set(runCols.map((c) => c.name));
+  const runMigrations: [string, string][] = [
+    ["raw_total", "INTEGER NOT NULL DEFAULT 0"],
+    ["unique_jobs", "INTEGER NOT NULL DEFAULT 0"],
+    ["discarded_old", "INTEGER NOT NULL DEFAULT 0"],
+    ["discarded_role", "INTEGER NOT NULL DEFAULT 0"],
+    ["scored_jobs", "INTEGER NOT NULL DEFAULT 0"],
+    ["saved_jobs", "INTEGER NOT NULL DEFAULT 0"],
+    ["not_saved", "INTEGER NOT NULL DEFAULT 0"],
+    ["by_source", "TEXT NOT NULL DEFAULT '{}'"],
+  ];
+  for (const [name, type] of runMigrations) {
+    if (!runNames.has(name)) {
+      d.exec(`ALTER TABLE crawl_runs ADD COLUMN ${name} ${type};`);
+    }
+  }
 }
 
 // ---------------------------------------------------------------- jobs
@@ -501,6 +528,14 @@ export interface CrawlRunRecord {
   updatedJobs: number;
   passedJobs: number;
   rejected: number;
+  rawTotal: number;
+  uniqueJobs: number;
+  discardedOld: number;
+  discardedRole: number;
+  scoredJobs: number;
+  savedJobs: number;
+  notSaved: number;
+  bySource: Record<string, number>;
   errors: string[];
   durationMs: number | null;
 }
@@ -533,6 +568,14 @@ export function finishCrawlRun(
     updatedJobs: number;
     passedJobs: number;
     rejected: number;
+    rawTotal: number;
+    uniqueJobs: number;
+    discardedOld: number;
+    discardedRole: number;
+    scoredJobs: number;
+    savedJobs: number;
+    notSaved: number;
+    bySource: Record<string, number>;
     errors: string[];
     startedAtMs: number;
   },
@@ -540,7 +583,10 @@ export function finishCrawlRun(
   const d = getDb();
   d.prepare(
     `UPDATE crawl_runs SET finished_at = ?, fetched = ?, new_jobs = ?,
-       updated_jobs = ?, passed_jobs = ?, rejected = ?, errors = ?, duration_ms = ?
+       updated_jobs = ?, passed_jobs = ?, rejected = ?,
+       raw_total = ?, unique_jobs = ?, discarded_old = ?, discarded_role = ?,
+       scored_jobs = ?, saved_jobs = ?, not_saved = ?, by_source = ?,
+       errors = ?, duration_ms = ?
      WHERE id = ?`,
   ).run(
     new Date().toISOString(),
@@ -549,6 +595,14 @@ export function finishCrawlRun(
     data.updatedJobs,
     data.passedJobs,
     data.rejected,
+    data.rawTotal,
+    data.uniqueJobs,
+    data.discardedOld,
+    data.discardedRole,
+    data.scoredJobs,
+    data.savedJobs,
+    data.notSaved,
+    JSON.stringify(data.bySource),
     JSON.stringify(data.errors),
     Date.now() - data.startedAtMs,
     id,
@@ -567,6 +621,14 @@ function runToRecord(r: Record<string, unknown>): CrawlRunRecord {
     updatedJobs: Number(r.updated_jobs ?? 0),
     passedJobs: Number(r.passed_jobs ?? 0),
     rejected: Number(r.rejected ?? 0),
+    rawTotal: Number(r.raw_total ?? 0),
+    uniqueJobs: Number(r.unique_jobs ?? 0),
+    discardedOld: Number(r.discarded_old ?? 0),
+    discardedRole: Number(r.discarded_role ?? 0),
+    scoredJobs: Number(r.scored_jobs ?? 0),
+    savedJobs: Number(r.saved_jobs ?? 0),
+    notSaved: Number(r.not_saved ?? 0),
+    bySource: safeParse(String(r.by_source ?? "{}"), {} as Record<string, number>),
     errors: safeParse(String(r.errors ?? "[]"), []),
     durationMs: r.duration_ms != null ? Number(r.duration_ms) : null,
   };

@@ -30,6 +30,13 @@ export interface CrawlSummary {
   updated: number;
   passed: number;
   rejected: number;
+  rawTotal: number;
+  unique: number;
+  discardedOld: number;
+  discardedRole: number;
+  scored: number;
+  saved: number;
+  notSaved: number;
   bySource: Record<string, number>;
   topJobs: ScoredJob[];
   errors: string[];
@@ -102,11 +109,16 @@ export async function runCrawl(
   // didapat, dan hasilnya ditulis ke DB maks. sekali per 700 ms supaya UI
   // bisa menampilkan hitungan berjalan tanpa menunggu crawl selesai.
   let lastProgressMs = 0;
+  let liveFetched = 0;
   const log = progress;
-  const trackProgress = (total: number): void => {
+  const trackProgress = (): void => {
     if (runId <= 0 || Date.now() - lastProgressMs < 700) return;
     lastProgressMs = Date.now();
-    updateCrawlRunProgress(runId, total);
+    updateCrawlRunProgress(runId, liveFetched);
+  };
+  const onJobFetched = (): void => {
+    liveFetched++;
+    trackProgress();
   };
 
   // ---- Gate awal: buang lowongan yang judulnya jelas di luar role ----
@@ -130,7 +142,7 @@ export async function runCrawl(
         fetchDetails: cfg.fetch_details,
         shouldFetchDetail,
         shouldStop: opts.shouldStop,
-        onFetched: (n) => trackProgress(raw.length + n),
+        onFetched: onJobFetched,
         onProgress: log,
       });
       raw.push(...jobs);
@@ -171,9 +183,10 @@ export async function runCrawl(
               fetchDetails: cfg.fetch_details,
               pageSize: cfg.page_size,
               maxPages: cfg.max_pages,
+              maxAgeDays: cfg.max_age_days,
               shouldFetchDetail,
               shouldStop: opts.shouldStop,
-              onFetched: (n) => trackProgress(raw.length + n),
+              onFetched: onJobFetched,
               onProgress: log,
             },
           );
@@ -190,7 +203,7 @@ export async function runCrawl(
               fetchDetails: cfg.fetch_details,
               shouldFetchDetail,
               shouldStop: opts.shouldStop,
-              onFetched: (n) => trackProgress(raw.length + n),
+              onFetched: onJobFetched,
               onProgress: log,
             },
           );
@@ -206,12 +219,13 @@ export async function runCrawl(
               cacheTtlMs,
               timeoutMs: cfg.request_timeout_ms,
               retries: cfg.max_retries,
+              cookie: process.env.JOBSTREET_COOKIE,
               fetchDetails: cfg.fetch_details,
               pageSize: cfg.page_size,
               maxPages: cfg.max_pages,
               shouldFetchDetail,
               shouldStop: opts.shouldStop,
-              onFetched: (n) => trackProgress(raw.length + n),
+              onFetched: onJobFetched,
               onProgress: log,
             },
           );
@@ -274,13 +288,25 @@ export async function runCrawl(
   }
 
   const durationMs = Date.now() - startedMs;
+  const discardedOld = unique.length - recent.length;
+  const rejected = scored.length - passedJobs.length;
+  const saved = opts.dryRun ? 0 : inserted + updated;
+  const notSaved = unique.length - scored.length;
   if (!opts.dryRun && runId > 0) {
     finishCrawlRun(runId, {
-      fetched: recent.length,
+      fetched: unique.length,
       newJobs: inserted,
       updatedJobs: updated,
       passedJobs: passedJobs.length,
-      rejected: scored.length - passedJobs.length,
+      rejected,
+      rawTotal: raw.length,
+      uniqueJobs: unique.length,
+      discardedOld,
+      discardedRole: rejectedByRole,
+      scoredJobs: scored.length,
+      savedJobs: saved,
+      notSaved,
+      bySource,
       errors,
       startedAtMs: startedMs,
     });
@@ -288,11 +314,18 @@ export async function runCrawl(
 
   return {
     runId,
-    fetched: recent.length,
+    fetched: unique.length,
     inserted,
     updated,
     passed: passedJobs.length,
-    rejected: scored.length - passedJobs.length,
+    rejected,
+    rawTotal: raw.length,
+    unique: unique.length,
+    discardedOld,
+    discardedRole: rejectedByRole,
+    scored: scored.length,
+    saved,
+    notSaved,
     bySource,
     topJobs: passedJobs.slice(0, 10),
     errors,

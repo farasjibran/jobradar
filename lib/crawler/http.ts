@@ -41,6 +41,19 @@ export class RateLimiter {
     this.last = Date.now();
     return Math.round(sleep);
   }
+
+  /** Tunda semua permintaan berikutnya (mis. setelah kena 429). */
+  cooldown(ms: number): void {
+    this.last = Math.max(this.last, Date.now() + ms);
+  }
+}
+
+function retryAfterMs(value: string | null): number {
+  if (!value) return 0;
+  const seconds = Number(value);
+  if (Number.isFinite(seconds)) return Math.max(0, seconds * 1000);
+  const at = Date.parse(value);
+  return Number.isNaN(at) ? 0 : Math.max(0, at - Date.now());
 }
 
 function cachePath(dir: string, url: string): string {
@@ -110,9 +123,10 @@ export async function politeFetch(
       clearTimeout(timer);
       const body = await res.text();
 
-      // 429/503 -> backoff lebih panjang.
+      // 429/503 -> backoff lebih panjang, hormati Retry-After kalau ada.
       if ((res.status === 429 || res.status === 503) && attempt < retries) {
-        const wait = 5000 * (attempt + 1) + Math.random() * 3000;
+        const backoff = 5000 * (attempt + 1) + Math.random() * 3000;
+        const wait = Math.max(backoff, retryAfterMs(res.headers.get("retry-after")));
         console.warn(
           `  [http] ${res.status} dari ${new URL(url).host} — tunggu ${Math.round(wait / 1000)}s lalu coba lagi`,
         );

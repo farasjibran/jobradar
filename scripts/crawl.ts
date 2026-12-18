@@ -81,13 +81,19 @@ async function main() {
   console.log(" HASIL");
   console.log("=".repeat(64));
   console.log(` Durasi          : ${(summary.durationMs / 1000).toFixed(1)}s`);
-  console.log(` Lowongan unik   : ${summary.fetched}`);
+  console.log(` Hasil mentah    : ${summary.rawTotal}`);
+  console.log(` Lowongan unik   : ${summary.unique}`);
   console.log(` Per sumber      : ${JSON.stringify(summary.bySource)}`);
-  console.log(` Lolos filter    : ${summary.passed}`);
+  console.log(` Dibuang tua     : ${summary.discardedOld}`);
+  console.log(` Dibuang role    : ${summary.discardedRole}`);
+  console.log(` Dinilai         : ${summary.scored}`);
+  console.log(` Sesuai filter   : ${summary.passed}`);
   console.log(` Tidak lolos     : ${summary.rejected}`);
   if (!summary.dryRun) {
     console.log(` Baru di DB      : ${summary.inserted}`);
     console.log(` Diperbarui     : ${summary.updated}`);
+    console.log(` Disimpan        : ${summary.saved}`);
+    console.log(` Tidak disimpan  : ${summary.notSaved}`);
   }
   if (summary.errors.length) {
     console.log(`\n Error (${summary.errors.length}):`);

@@ -137,6 +137,8 @@ export interface CrawlLinkedInOptions {
   fetchDetails: boolean;
   pageSize: number;
   maxPages: number;
+  /** Batas umur lowongan (hari) yang diminta langsung ke LinkedIn. */
+  maxAgeDays?: number;
   /** Dikembalikan true kalau lowongan ini tidak perlu detail (menghemat request). */
   shouldFetchDetail?: (job: RawJob) => boolean;
   /** Dicek di antara halaman/lowongan — true berarti berhenti mengambil data baru. */
@@ -153,13 +155,21 @@ export async function crawlLinkedIn(
   const out: RawJob[] = [];
   const seen = new Set<string>();
   const cookieHeader = buildCookieHeader(opts.cookie);
+  let start = 0;
+  let detailBlocked = false;
 
   for (let page = 0; page < opts.maxPages; page++) {
     if (opts.shouldStop?.()) break;
-    const start = page * opts.pageSize;
-    const url =
-      `${SEARCH}?keywords=${encodeURIComponent(query.keywords)}` +
-      `&location=${encodeURIComponent(query.location)}&start=${start}`;
+    const params = new URLSearchParams({
+      keywords: query.keywords,
+      location: query.location,
+      start: String(start),
+      sortBy: "DD",
+    });
+    if (opts.maxAgeDays && opts.maxAgeDays > 0) {
+      params.set("f_TPR", `r${opts.maxAgeDays * 86_400}`);
+    }
+    const url = `${SEARCH}?${params.toString()}`;
 
     await opts.limiter.wait();
     let html: string;
@@ -170,9 +180,14 @@ export async function crawlLinkedIn(
         retries: opts.retries,
         cacheDir: opts.cacheDir,
         cacheTtlMs: opts.cacheTtlMs,
+        noCache: true,
       });
       if (res.status !== 200) {
-        opts.onProgress?.(`LinkedIn: status ${res.status} untuk "${query.keywords}" — dilewati`);
+        const hint = res.status === 429 ? " (rate limit, jeda diperpanjang)" : "";
+        if (res.status === 429) opts.limiter.cooldown(30_000);
+        opts.onProgress?.(
+          `LinkedIn: status ${res.status} untuk "${query.keywords}" — dilewati${hint}`,
+        );
         break;
       }
       html = res.body;
@@ -183,6 +198,9 @@ export async function crawlLinkedIn(
 
     const cards = parseSearchHtml(html);
     if (!cards.length) break;
+    // Endpoint guest mengembalikan 10 kartu per halaman; offset berikutnya
+    // harus memakai jumlah aktual, bukan page_size dari profil.
+    start += cards.length;
 
     for (const card of cards) {
       if (opts.shouldStop?.()) break;
@@ -204,7 +222,8 @@ export async function crawlLinkedIn(
         scrapedAt: new Date().toISOString(),
       };
 
-      const needDetail = opts.fetchDetails && (opts.shouldFetchDetail?.(job) ?? true);
+      const needDetail =
+        !detailBlocked && opts.fetchDetails && (opts.shouldFetchDetail?.(job) ?? true);
       if (needDetail) {
         await opts.limiter.wait();
         try {
@@ -221,6 +240,13 @@ export async function crawlLinkedIn(
             job.employmentType = parsed.employmentType ?? job.employmentType;
             job.salaryText = parsed.salaryText;
             job.workMode = parsed.workMode;
+          } else if (d.status === 429 || d.status === 403) {
+            // Jangan habiskan kuota ke detail saat sudah dibatasi.
+            detailBlocked = true;
+            opts.limiter.cooldown(30_000);
+            opts.onProgress?.(
+              `  LinkedIn detail: status ${d.status} — sisa detail dilewati, judul tetap diambil`,
+            );
           }
         } catch (e) {
           opts.onProgress?.(`  LinkedIn detail ${card.jobId} gagal: ${(e as Error).message}`);

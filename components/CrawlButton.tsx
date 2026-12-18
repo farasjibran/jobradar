@@ -3,18 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { clsx } from "@/lib/clsx";
-
-interface Summary {
-  runId: number;
-  fetched: number;
-  inserted: number;
-  updated: number;
-  passed: number;
-  rejected: number;
-  bySource: Record<string, number>;
-  durationMs: number;
-  errors: string[];
-}
+import { CrawlResult, type CrawlSummary } from "@/components/CrawlResult";
 
 const SOURCE_LABELS: Record<string, string> = {
   linkedin: "LinkedIn",
@@ -37,7 +26,7 @@ export function CrawlButton({
 }) {
   const router = useRouter();
   const [running, setRunning] = useState(false);
-  const [summary, setSummary] = useState<Summary | null>(null);
+  const [summary, setSummary] = useState<CrawlSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<string[]>(sources);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -92,7 +81,14 @@ export function CrawlButton({
             updated: lr.updatedJobs,
             passed: lr.passedJobs,
             rejected: lr.rejected,
-            bySource: {},
+            rawTotal: lr.rawTotal ?? 0,
+            unique: lr.uniqueJobs ?? lr.fetched ?? 0,
+            discardedOld: lr.discardedOld ?? 0,
+            discardedRole: lr.discardedRole ?? 0,
+            scored: lr.scoredJobs ?? 0,
+            saved: lr.savedJobs ?? 0,
+            notSaved: lr.notSaved ?? 0,
+            bySource: lr.bySource ?? {},
             durationMs: lr.durationMs ?? 0,
             errors: lr.errors ?? [],
           });
@@ -162,9 +158,6 @@ export function CrawlButton({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           source: selected.join(","),
-          // Batasi query supaya tombol ini tidak menggantung terlalu lama.
-          // Crawl penuh sebaiknya lewat `bun run crawl` (cron).
-          limit: 2,
         }),
       });
       const data = await res.json();
@@ -284,7 +277,7 @@ export function CrawlButton({
       {/* Modal progres crawl */}
       {modalOpen && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4">
-          <div className="w-[320px] rounded-lg border border-line bg-surface px-6 py-5 shadow-xl">
+          <div className="max-h-[85vh] w-[360px] max-w-full overflow-y-auto rounded-lg border border-line bg-surface px-6 py-5 shadow-xl">
             {running ? (
               <>
                 <p className="text-sm font-medium text-fg">
@@ -312,26 +305,11 @@ export function CrawlButton({
                 </button>
               </>
             ) : summary ? (
-              <>
-                <p className="text-sm font-medium text-fg">Crawl selesai</p>
-                <p className="mt-1 text-xs leading-relaxed text-muted">
-                  {(elapsed / 1000).toFixed(0)} detik — diambil {summary.fetched}, baru{" "}
-                  {summary.inserted}, diperbarui {summary.updated},{" "}
-                  <span className="text-pass">lolos filter {summary.passed}</span>
-                  {summary.errors.length > 0 && (
-                    <span className="block text-warn">
-                      {summary.errors.length} error (lihat data/crawl.log)
-                    </span>
-                  )}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="mt-4 h-8 w-full rounded-md bg-fg text-xs font-medium text-bg hover:opacity-90"
-                >
-                  Tutup
-                </button>
-              </>
+              <CrawlResult
+                summary={summary}
+                elapsedMs={elapsed}
+                onClose={() => setModalOpen(false)}
+              />
             ) : (
               <>
                 <p className="text-sm font-medium text-fg">Crawl gagal</p>
