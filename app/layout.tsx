@@ -17,7 +17,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "JobRadar — pencari lowongan dengan skor",
   description:
-    "Mengumpulkan lowongan dari LinkedIn & JobStreet, menilai kecocokan 0-100, dan hanya menampilkan yang di atas ambang profil.",
+    "Mengumpulkan lowongan dari LinkedIn, JobStreet & Glints, menilai kecocokan 0-100, dan hanya menampilkan yang di atas ambang profil.",
 };
 
 /**

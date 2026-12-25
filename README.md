@@ -2,7 +2,7 @@
 
 # JobRadar
 
-**Lowongan dari LinkedIn & JobStreet, dinilai 0–100 terhadap profil kamu,
+**Lowongan dari LinkedIn, JobStreet & Glints, dinilai 0–100 terhadap profil kamu,
 hanya yang di atas ambang profil yang ditampilkan.**
 
 [![Next.js](https://img.shields.io/badge/Next.js-15-000000?style=flat-square&logo=next.js&logoColor=white)](https://nextjs.org)
@@ -25,7 +25,7 @@ memang tidak relevan.
 
 JobRadar menyaring itu lebih dulu:
 
-1. **Crawl** lowongan dari LinkedIn & JobStreet (sopan: jeda 2.5–6 detik, cache 12 jam).
+1. **Crawl** lowongan dari LinkedIn, JobStreet & Glints (sopan: jeda 2.5–6 detik, cache 12 jam).
 2. **Gate** — judul di luar `role_families` dibuang sebelum dinilai.
 3. **Nilai** setiap lowongan 0–100 dari empat komponen.
 4. **Tampilkan** hanya yang di atas ambang skor, lengkap dengan rincian kenapa skornya segitu.
@@ -72,6 +72,9 @@ produksi cuma 4: `next`, `react`, `react-dom`, `yaml`.
 git clone https://github.com/<user>/jobradar.git
 cd jobradar
 bun install
+
+# Glints memakai helper Python + cloudscraper
+uv venv .venv-glints && uv pip install --python .venv-glints/bin/python cloudscraper
 
 # 1. Sesuaikan profilmu (wajib — ini yang dinilai)
 $EDITOR profile.yaml
@@ -141,7 +144,7 @@ lib/
   text.ts               Parse gaji, strip HTML, split seksi
   skills-dictionary.ts  Kamus skill + alias
   scoring/              Mesin penilaian: skills, seniority, domain, practical
-  crawler/              http (rate limit + cache), linkedin, jobstreet, orchestrator
+  crawler/              http (rate limit + cache), linkedin, jobstreet, glints, orchestrator
   db.ts / sqlite.ts     Lapisan database (node:sqlite | bun:sqlite)
   clsx.ts / ui.ts       Util kecil
 scripts/

@@ -8,7 +8,6 @@ import { CrawlResult, type CrawlSummary } from "@/components/CrawlResult";
 const SOURCE_LABELS: Record<string, string> = {
   linkedin: "LinkedIn",
   jobstreet: "JobStreet",
-  kitalulus: "KitaLulus",
   glints: "Glints",
 };
 

@@ -92,11 +92,9 @@ export default async function Home({ searchParams }: Props) {
         ? "LinkedIn"
         : s.source === "jobstreet"
           ? "JobStreet"
-          : s.source === "kitalulus"
-            ? "KitaLulus"
-            : s.source === "glints"
-              ? "Glints"
-              : s.source,
+          : s.source === "glints"
+            ? "Glints"
+            : s.source,
     count: s.count,
   }));
   const familyOptions = (stats?.byFamily ?? [])
@@ -110,7 +108,7 @@ export default async function Home({ searchParams }: Props) {
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-fg">JobRadar</h1>
           <p className="mt-1 text-xs text-muted">
-            Lowongan dari LinkedIn &amp; JobStreet, dinilai 0–100.{" "}
+            Lowongan dari LinkedIn, JobStreet &amp; Glints, dinilai 0–100.{" "}
             <span className="text-fg">
               Lolos ambang ≥ {threshold}: {passed}
             </span>

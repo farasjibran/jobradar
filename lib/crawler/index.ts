@@ -20,7 +20,6 @@ import type { CandidateProfile, RawJob, ScoredJob } from "../types";
 import { RateLimiter } from "./http";
 import { crawlJobStreet } from "./jobstreet";
 import { crawlGlints } from "./glints";
-import { crawlKitaLulus } from "./kitalulus";
 import { crawlLinkedIn } from "./linkedin";
 
 export interface CrawlSummary {
@@ -130,32 +129,6 @@ export async function runCrawl(
 
   let fetched = 0;
 
-  // KitaLulus: pindai halaman lokasi sekali (tidak per query).
-  if (sources.includes("kitalulus")) {
-    try {
-      const jobs = await crawlKitaLulus({
-        limiter,
-        cacheDir,
-        cacheTtlMs,
-        timeoutMs: cfg.request_timeout_ms,
-        retries: cfg.max_retries,
-        fetchDetails: cfg.fetch_details,
-        shouldFetchDetail,
-        shouldStop: opts.shouldStop,
-        onFetched: onJobFetched,
-        onProgress: log,
-      });
-      raw.push(...jobs);
-      // Tidak dihitung ke max_jobs_per_run: jumlahnya dibatasi oleh
-      // jumlah halaman lokasi (KITALULUS_LOCATIONS), bukan query.
-      bySource.kitalulus = jobs.length;
-    } catch (e) {
-      const msg = `kitalulus: ${(e as Error).message}`;
-      errors.push(msg);
-      log(`  ERROR ${msg}`);
-    }
-  }
-
   for (const q of queries) {
     if (opts.shouldStop?.()) {
       log("Dihentikan lebih awal — menyimpan lowongan yang sudah didapat.");
@@ -168,7 +141,6 @@ export async function runCrawl(
 
     for (const source of sources) {
       if (opts.shouldStop?.()) break;
-      if (source === "kitalulus") continue; // sudah dipindai di atas
       try {
         if (source === "linkedin") {
           const jobs = await crawlLinkedIn(
@@ -200,6 +172,12 @@ export async function runCrawl(
               limiter,
               delayMin: cfg.delay_ms.min,
               delayMax: cfg.delay_ms.max,
+              cacheDir,
+              cacheTtlMs,
+              timeoutMs: cfg.request_timeout_ms,
+              retries: cfg.max_retries,
+              pageSize: cfg.page_size,
+              maxPages: cfg.max_pages,
               fetchDetails: cfg.fetch_details,
               shouldFetchDetail,
               shouldStop: opts.shouldStop,

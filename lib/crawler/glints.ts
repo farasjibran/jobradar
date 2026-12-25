@@ -38,6 +38,10 @@ export interface GlintsSearchItem {
   company?: { name?: string; brandName?: string | null };
   city?: { name?: string } | null;
   citySubDivision?: { name?: string } | null;
+  location?: {
+    formattedName?: string;
+    parents?: { name?: string; level?: number }[];
+  } | null;
   salaries?: { salaryMode?: string; minAmount?: number; maxAmount?: number; CurrencyCode?: string }[];
   shouldShowSalary?: boolean;
 }
@@ -72,7 +76,14 @@ function formatSalary(item: GlintsSearchItem): string | null {
 export function mapSearchItem(item: GlintsSearchItem): RawJob | null {
   const title = (item.title ?? "").trim();
   if (!item.id || !title) return null;
-  const location = [item.citySubDivision?.name, item.city?.name].filter(Boolean).join(", ");
+  // Glints mengosongkan city/citySubDivision; lokasi sebenarnya ada di location.
+  const location = (() => {
+    const parts = [item.location?.formattedName, item.citySubDivision?.name, item.city?.name];
+    for (const parent of item.location?.parents ?? []) {
+      if (parent.level === 3 || parent.level === 2) parts.push(parent.name);
+    }
+    return [...new Set(parts.filter(Boolean))].join(", ");
+  })();
   return {
     source: "glints",
     externalId: item.id,
@@ -103,6 +114,12 @@ export interface CrawlGlintsOptions {
   limiter: RateLimiter;
   delayMin: number;
   delayMax: number;
+  cacheDir: string;
+  cacheTtlMs: number;
+  timeoutMs: number;
+  retries: number;
+  pageSize: number;
+  maxPages: number;
   fetchDetails: boolean;
   shouldFetchDetail?: (job: RawJob) => boolean;
   /** Dicek di antara lowongan — true berarti berhenti mengambil data baru. */
@@ -115,9 +132,23 @@ export interface CrawlGlintsOptions {
 /** Ambil satu query (keyword + lokasi) dari Glints, lalu detail untuk yang lolos gate. */
 export async function crawlGlints(query: GlintsQuery, opts: CrawlGlintsOptions): Promise<RawJob[]> {
   await opts.limiter.wait();
+  const flags = [
+    "--cache-dir",
+    opts.cacheDir,
+    "--cache-ttl",
+    String(opts.cacheTtlMs / 1000),
+    "--timeout",
+    String(opts.timeoutMs / 1000),
+    "--retries",
+    String(opts.retries),
+    "--max-pages",
+    String(opts.maxPages),
+    "--page-size",
+    String(opts.pageSize),
+  ];
   let items: GlintsSearchItem[];
   try {
-    const stdout = await runPython(["search", query.keywords, query.location]);
+    const stdout = await runPython(["search", query.keywords, query.location, ...flags]);
     items = JSON.parse(stdout) as GlintsSearchItem[];
   } catch (e) {
     opts.onProgress?.(`Glints: gagal "${query.keywords}" — ${(e as Error).message}`);
@@ -141,7 +172,7 @@ export async function crawlGlints(query: GlintsQuery, opts: CrawlGlintsOptions):
     // Jeda antar detail dijalankan di helper Python (satu proses, satu sesi).
     try {
       const stdout = await runPython(
-        ["detail", String(opts.delayMin), String(opts.delayMax)],
+        ["detail", String(opts.delayMin), String(opts.delayMax), ...flags],
         JSON.stringify(need.map((j) => j.externalId)),
       );
       const details = JSON.parse(stdout) as Record<string, { description: string }>;
@@ -149,6 +180,12 @@ export async function crawlGlints(query: GlintsQuery, opts: CrawlGlintsOptions):
         const d = details[job.externalId];
         if (!d) continue;
         job.description = d.description;
+        // Mode kerja kadang hanya disebut di deskripsi.
+        if (!job.workMode) {
+          if (/\bhybrid|hibrida\b/i.test(job.description)) job.workMode = "Hybrid";
+          else if (/\bremote|wfh|kerja dari rumah\b/i.test(job.description)) job.workMode = "Remote";
+          else if (/\bon-?site|wfo|di kantor\b/i.test(job.description)) job.workMode = "On-site";
+        }
       }
     } catch (e) {
       opts.onProgress?.(`  Glints detail gagal: ${(e as Error).message}`);

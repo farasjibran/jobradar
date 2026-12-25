@@ -116,7 +116,6 @@ export const SOURCE_META: Record<string, { label: string }> = {
   linkedin: { label: "LinkedIn" },
   jobstreet: { label: "JobStreet" },
   glints: { label: "Glints" },
-  kitalulus: { label: "KitaLulus" },
   manual: { label: "Manual" },
 };
 

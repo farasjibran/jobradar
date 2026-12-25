@@ -214,7 +214,7 @@ scoring:
 #  CRAWLER
 # ============================================================
 crawl:
-  sources: [linkedin, jobstreet, kitalulus, glints]
+  sources: [linkedin, jobstreet, glints]
   require_role_match: true    # buang lowongan yang judulnya di luar role_families
 
   # Query yang dijalankan ke tiap sumber.

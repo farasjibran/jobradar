@@ -70,7 +70,7 @@ export interface CandidateProfile {
   };
 }
 
-export type JobSource = "linkedin" | "jobstreet" | "kitalulus" | "glints" | "manual";
+export type JobSource = "linkedin" | "jobstreet" | "glints" | "manual";
 
 /** Bentuk seragam setelah normalisasi dari sumber mana pun. */
 export interface RawJob {
